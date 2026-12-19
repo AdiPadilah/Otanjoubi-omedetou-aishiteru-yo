@@ -539,9 +539,13 @@ body.unlocked .hero-stagger{
   align-items:stretch;
 }
 .gallery-sub{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
   gap:15px;
+}
+.gallery-sub .ph{
+  width:calc((100% - 45px) / 4);
 }
 
 .ph{
@@ -700,7 +704,8 @@ body.unlocked .hero-stagger{
 @media(max-width:767px){
   .gallery-top{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .ph.featured{grid-column:1 / -1;max-width:255px;width:100%;justify-self:center;aspect-ratio:3/4}
-  .gallery-sub{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .gallery-sub{gap:12px}
+  .gallery-sub .ph{width:calc((100% - 12px) / 2)}
   .ph-cap{padding:16px 11px 11px;font-size:.75rem}
   .ph-zoom{display:none}
   .nametag{grid-template-columns:1fr;gap:16px;padding:26px 16px 18px}
@@ -1364,7 +1369,7 @@ footer{
 </div>
 
 <footer>
-  <div>DIBUAT DENGAN SEPENUH HATI · SALSABILA SHOFI NURWIDAYATI · 20 DESEMBER 2026</div>
+  <div>DIBUAT DENGAN SENANG HATI · SALSABILA SHOFI NURWIDAYATI · 20 DESEMBER 2026</div>
   <div class="footer-note">Dibuat dengan senang hati dari Adi Padilah, about you sayangkuu, 20 November 2026</div>
 </footer>
 
@@ -1406,7 +1411,7 @@ const CONFIG = {
     ["✨", "Semoga setiap harapan kecilmu jadi nyata, tepat saat kamu paling membutuhkannya."],
     ["💜", "Semoga kita segera dipertemukan, dan jarak ini hanya jadi cerita yang kita kenang."]
   ],
-  /* Foto 1 = Favorit (2x2), Foto 2 & 3 = baris samping, Foto 4 (index 3) = Name Tag setelah foto ke-3, Foto 5-12 = grid 4 kolom */
+  /* Foto 1 = Favorit, Foto 2 & 3 = baris samping, Foto 4 (index 3) = Name Tag setelah foto ke-3, Foto 5-21 = galeri lanjutan */
   foto: [
     { src: "assets/photos/foto-02.jpeg", cap: "Momen manis yang selalu bikin kangen", featured: true, pos: "center 45%" },
     { src: "assets/photos/foto-01.jpeg", cap: "Senyum teduh yang selalu bikin hati tenang", pos: "center 35%" },
@@ -1419,7 +1424,16 @@ const CONFIG = {
     { src: "assets/photos/foto-08.jpeg", cap: "Selalu manis di setiap sudut foto" },
     { src: "assets/photos/foto-10.jpeg", cap: "Selalu punya cara bikin aku ketawa" },
     { src: "assets/photos/foto-11.jpeg", cap: "Potret sederhana yang paling kusimpan" },
-    { src: "assets/photos/foto-12.jpeg", cap: "Satu lagi versi seru yang nggak boleh terlewat" }
+    { src: "assets/photos/foto-12.jpeg", cap: "Satu lagi versi seru yang nggak boleh terlewat" },
+    { src: "assets/photos/foto-13.jpeg", cap: "Gaya topi loreng andalan yang keren abis", pos: "center 20%" },
+    { src: "assets/photos/foto-14.jpeg", cap: "Pose santai tapi tatapannya tetap manis", pos: "center 20%" },
+    { src: "assets/photos/foto-15.jpeg", cap: "Senyum jahil dengan pose dua jari", pos: "center 20%" },
+    { src: "assets/photos/foto-16.jpeg", cap: "Kolase bintang yang bikin gemas empat kali lipat", pos: "center 50%" },
+    { src: "assets/photos/foto-17.jpeg", cap: "Seri empat kotak bernuansa ungu favorit", pos: "center 50%" },
+    { src: "assets/photos/foto-18.jpeg", cap: "Pose bertopang dagu yang selalu manis", pos: "center 50%" },
+    { src: "assets/photos/foto-19.jpeg", cap: "Senyum tipis yang paling bikin rindu", pos: "center 50%" },
+    { src: "assets/photos/foto-20.jpeg", cap: "Tatapan lembut di setiap kotak kolase", pos: "center 50%" },
+    { src: "assets/photos/foto-21.jpeg", cap: "Penutup galeri yang selalu bikin jatuh hati", pos: "center 50%" }
   ]
 };
 /* ============================================ */
