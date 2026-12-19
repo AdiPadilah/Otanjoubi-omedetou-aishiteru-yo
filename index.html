@@ -1094,6 +1094,13 @@ body.locked .music-widget{opacity:0;pointer-events:none}
   transition:transform .2s;
 }
 .music-play:hover{transform:scale(1.08)}
+.music-play.needs-tap{
+  animation:playPulse 1.5s ease-in-out infinite;
+}
+@keyframes playPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(255,216,107,.55), 0 6px 18px rgba(165,107,255,.45)}
+  50%{box-shadow:0 0 0 8px rgba(255,216,107,0), 0 6px 24px rgba(255,216,107,.6)}
+}
 .music-close{
   background:none;border:0;color:var(--mut);cursor:pointer;font-size:1rem;padding:4px;flex-shrink:0;
 }
@@ -1346,6 +1353,7 @@ footer{
 </section>
 
 <!-- FLOATING MUSIC WIDGET -->
+<audio id="bgMusic" src="assets/music/masa-ini-nanti.mp3" preload="auto" loop playsinline></audio>
 <div class="music-widget open" id="musicWidget">
   <button class="music-fab" id="musicFab" type="button" aria-label="Pemutar musik latar" title="Musik Ulang Tahun">
     <span class="note-ico" aria-hidden="true">♫</span>
@@ -1481,19 +1489,30 @@ $("#soundBtn").addEventListener("click", () => {
   $("#soundBtn").classList.toggle("muted", !soundEnabled);
   $("#soundOnIco").style.display = soundEnabled ? "block" : "none";
   $("#soundOffIco").style.display = soundEnabled ? "none" : "block";
-  if (!soundEnabled && musicPlaying) toggleMusic(false);
-  if (soundEnabled) playTone(587.33, 0.25, "sine", 0.04);
+  if (!soundEnabled && musicPlaying) {
+    userPausedMusic = true;
+    toggleMusic(false);
+  } else if (soundEnabled) {
+    playTone(587.33, 0.25, "sine", 0.04);
+    if (unlocked && !musicPlaying && !userPausedMusic) toggleMusic(true);
+  }
 });
 
 /* === AMBIENT / MP3 MUSIC PLAYER WIDGET === */
 let musicPlaying = false;
 let musicInterval = null;
 let musicSeconds = 0;
-let realAudio = CONFIG.musik.src ? new Audio(CONFIG.musik.src) : null;
+let pendingAutoplay = false;
+let userPausedMusic = false;
+let realAudioFailed = false;
+let realAudio = CONFIG.musik.src ? ($("#bgMusic") || new Audio(CONFIG.musik.src)) : null;
 if (realAudio) {
+  if (realAudio.getAttribute("src") !== CONFIG.musik.src) {
+    realAudio.src = CONFIG.musik.src;
+  }
   realAudio.loop = true;
-  realAudio.preload = "metadata";
-  realAudio.volume = 0.72;
+  realAudio.preload = "auto";
+  realAudio.volume = 0.85;
 }
 
 const melodyNotes = [
@@ -1519,13 +1538,18 @@ function setMusicUI(playing) {
   musicPlaying = playing;
   $("#musicFab").classList.toggle("playing", musicPlaying);
   $("#musicPlay").textContent = musicPlaying ? "❚❚" : "▶";
+  $("#musicPlay").classList.toggle("needs-tap", !musicPlaying && pendingAutoplay);
 }
 
 function syncAudioProgress() {
-  if (!realAudio) return;
+  if (!realAudio || realAudioFailed) return;
   const dur = realAudio.duration;
   const cur = realAudio.currentTime || 0;
-  $("#musicTime").textContent = dur ? `${formatSec(cur)} / ${formatSec(dur)}` : formatSec(cur);
+  if (pendingAutoplay && realAudio.paused) {
+    $("#musicTime").textContent = "Ketuk ▶ untuk putar";
+  } else {
+    $("#musicTime").textContent = dur ? `${formatSec(cur)} / ${formatSec(dur)}` : formatSec(cur);
+  }
   $("#musicFill").style.width = dur ? ((cur / dur) * 100) + "%" : "0%";
 }
 
@@ -1533,19 +1557,46 @@ if (realAudio) {
   realAudio.addEventListener("loadedmetadata", syncAudioProgress);
   realAudio.addEventListener("timeupdate", syncAudioProgress);
   realAudio.addEventListener("pause", () => setMusicUI(false));
-  realAudio.addEventListener("play", () => setMusicUI(true));
+  realAudio.addEventListener("play", () => {
+    pendingAutoplay = false;
+    setMusicUI(true);
+    syncAudioProgress();
+  });
+  realAudio.addEventListener("error", () => {
+    realAudioFailed = true;
+    if (pendingAutoplay) toggleMusic(true);
+  });
 }
 
 $("#musicBar").addEventListener("click", e => {
-  if (!realAudio || !realAudio.duration) return;
+  e.stopPropagation();
+  if (!realAudio || realAudioFailed || !realAudio.duration) return;
   const r = $("#musicBar").getBoundingClientRect();
   const pct = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
   realAudio.currentTime = pct * realAudio.duration;
+  if (realAudio.paused) toggleMusic(true);
   syncAudioProgress();
 });
 
-function toggleMusic(forceState) {
+function startAmbientMelody() {
+  clearInterval(musicInterval);
+  playTone(melodyNotes[melodyStep % melodyNotes.length], 0.9, "sine", 0.038);
+  melodyStep++;
+  musicInterval = setInterval(() => {
+    musicSeconds++;
+    $("#musicTime").textContent = formatSec(musicSeconds);
+    $("#musicFill").style.width = ((musicSeconds % 180) / 180 * 100) + "%";
+    playTone(melodyNotes[melodyStep % melodyNotes.length], 0.95, "sine", 0.035);
+    melodyStep++;
+  }, 850);
+}
+
+function toggleMusic(forceState, isManual = false) {
   const next = typeof forceState === "boolean" ? forceState : !musicPlaying;
+
+  if (isManual) {
+    userPausedMusic = !next;
+  }
 
   if (next && !soundEnabled) {
     soundEnabled = true;
@@ -1554,42 +1605,73 @@ function toggleMusic(forceState) {
     $("#soundOffIco").style.display = "none";
   }
 
-  if (realAudio) {
+  if (realAudio && !realAudioFailed) {
     if (next) {
+      pendingAutoplay = false;
+      realAudio.muted = false;
       setMusicUI(true);
-      realAudio.play().catch(() => setMusicUI(false));
+      try {
+        const p = realAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            pendingAutoplay = false;
+            setMusicUI(true);
+            syncAudioProgress();
+          }).catch(() => {
+            pendingAutoplay = true;
+            setMusicUI(false);
+            syncAudioProgress();
+          });
+        }
+      } catch (_) {
+        pendingAutoplay = true;
+        setMusicUI(false);
+        syncAudioProgress();
+      }
     } else {
+      pendingAutoplay = false;
       realAudio.pause();
       setMusicUI(false);
+      syncAudioProgress();
     }
     return;
   }
 
+  pendingAutoplay = false;
   setMusicUI(next);
   clearInterval(musicInterval);
-  if (musicPlaying) {
-    playTone(melodyNotes[melodyStep % melodyNotes.length], 0.9, "sine", 0.038);
-    melodyStep++;
-    musicInterval = setInterval(() => {
-      musicSeconds++;
-      $("#musicTime").textContent = formatSec(musicSeconds);
-      $("#musicFill").style.width = ((musicSeconds % 180) / 180 * 100) + "%";
-      playTone(melodyNotes[melodyStep % melodyNotes.length], 0.95, "sine", 0.035);
-      melodyStep++;
-    }, 850);
-  }
+  if (musicPlaying) startAmbientMelody();
 }
+
+/* Retry playback on the very first user tap/click elsewhere if browser blocked unlock autoplay */
+function retryBlockedMusic(e) {
+  if (!unlocked || !pendingAutoplay || userPausedMusic) return;
+  if (e.target && e.target.closest("#musicPlay,#musicCard,#musicBar,#musicClose,#soundBtn")) return;
+  toggleMusic(true);
+}
+["pointerdown", "touchend", "click", "keydown"].forEach(evt => {
+  document.addEventListener(evt, retryBlockedMusic, { capture: true, passive: true });
+});
 
 $("#musicFab").addEventListener("click", () => {
   $("#musicWidget").classList.toggle("open");
 });
-$("#musicClose").addEventListener("click", () => {
+$("#musicClose").addEventListener("click", e => {
+  e.stopPropagation();
   $("#musicWidget").classList.remove("open");
 });
-$("#musicPlay").addEventListener("click", () => toggleMusic());
+$("#musicPlay").addEventListener("click", e => {
+  e.stopPropagation();
+  toggleMusic(undefined, true);
+});
+$("#musicCard").addEventListener("click", e => {
+  if (e.target.closest("button,#musicBar")) return;
+  if (!musicPlaying) toggleMusic(true, true);
+});
 
 /* Auto-stop music when leaving/hiding/closing the website */
 function stopMusicOnLeave(resetTime = false) {
+  pendingAutoplay = false;
   clearInterval(musicInterval);
   if (realAudio) {
     try {
@@ -1755,17 +1837,20 @@ function tryOpen() {
   const v = ins.map(x => x.value).join("");
   if (v === CONFIG.kode) {
     unlocked = true;
+    userPausedMusic = false;
     $("#err").textContent = "";
     $("#gbox").classList.add("unlocked");
     $("#lockShackle").setAttribute("d", "M8 11V6.5a4 4 0 0 1 7.6-1.7");
     playChime([523.25, 659.25, 783.99, 1046.5]);
     burst(innerWidth / 2, innerHeight * 0.45, 75);
+    /* Start music synchronously inside user gesture so desktop & mobile browsers allow autoplay */
+    toggleMusic(true);
     setTimeout(() => {
       $("#gate").classList.add("gone");
       document.body.classList.remove("locked");
       document.body.classList.add("unlocked");
       $("#musicWidget").classList.add("open");
-      toggleMusic(true);
+      if (!musicPlaying && !userPausedMusic) toggleMusic(true);
       initRevealObserver();
       if (location.hash) {
         const target = document.querySelector(location.hash);
