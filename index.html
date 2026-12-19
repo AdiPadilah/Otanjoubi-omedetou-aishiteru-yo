@@ -703,7 +703,7 @@ body.unlocked .hero-stagger{
 
 @media(max-width:767px){
   .gallery-top{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .ph.featured{grid-column:1 / -1;max-width:255px;width:100%;justify-self:center;aspect-ratio:3/4}
+  .gallery-top .ph:last-child{grid-column:1 / -1;max-width:calc(50% - 6px);width:100%;justify-self:center}
   .gallery-sub{gap:12px}
   .gallery-sub .ph{width:calc((100% - 12px) / 2)}
   .ph-cap{padding:16px 11px 11px;font-size:.75rem}
@@ -1411,10 +1411,10 @@ const CONFIG = {
     ["✨", "Semoga setiap harapan kecilmu jadi nyata, tepat saat kamu paling membutuhkannya."],
     ["💜", "Semoga kita segera dipertemukan, dan jarak ini hanya jadi cerita yang kita kenang."]
   ],
-  /* Foto 1 = Favorit, Foto 2 & 3 = baris samping, Foto 4 (index 3) = Name Tag setelah foto ke-3, Foto 5-21 = galeri lanjutan */
+  /* Foto 1 & 2 = Favorit baru, Foto 3 = baris samping, Foto 4 (index 3) = Name Tag setelah foto ke-3, Foto 5-20 = grid 4 kolom */
   foto: [
-    { src: "assets/photos/foto-02.jpeg", cap: "Momen manis yang selalu bikin kangen", featured: true, pos: "center 45%" },
-    { src: "assets/photos/foto-01.jpeg", cap: "Senyum teduh yang selalu bikin hati tenang", pos: "center 35%" },
+    { src: "assets/photos/foto-19.jpeg", cap: "Senyum tipis yang paling bikin rindu", featured: true, pos: "center 50%" },
+    { src: "assets/photos/foto-15.jpeg", cap: "Senyum jahil dengan pose dua jari", featured: true, pos: "center 20%" },
     { src: "assets/photos/foto-03.jpeg", cap: "Cute vibes dengan filter favorit", pos: "center 38%" },
     { src: "assets/photos/foto-09.jpeg", cap: "Nuansa monokrom yang penuh pesona", isNameTag: true },
     { src: "assets/photos/foto-04.jpeg", cap: "Pose paling kocak bareng si kecil", pos: "center 46%" },
@@ -1427,13 +1427,12 @@ const CONFIG = {
     { src: "assets/photos/foto-12.jpeg", cap: "Satu lagi versi seru yang nggak boleh terlewat" },
     { src: "assets/photos/foto-13.jpeg", cap: "Gaya topi loreng andalan yang keren abis", pos: "center 20%" },
     { src: "assets/photos/foto-14.jpeg", cap: "Pose santai tapi tatapannya tetap manis", pos: "center 20%" },
-    { src: "assets/photos/foto-15.jpeg", cap: "Senyum jahil dengan pose dua jari", pos: "center 20%" },
+    { src: "assets/photos/foto-01.jpeg", cap: "Senyum teduh yang selalu bikin hati tenang", pos: "center 35%" },
     { src: "assets/photos/foto-16.jpeg", cap: "Kolase bintang yang bikin gemas empat kali lipat", pos: "center 50%" },
     { src: "assets/photos/foto-17.jpeg", cap: "Seri empat kotak bernuansa ungu favorit", pos: "center 50%" },
     { src: "assets/photos/foto-18.jpeg", cap: "Pose bertopang dagu yang selalu manis", pos: "center 50%" },
-    { src: "assets/photos/foto-19.jpeg", cap: "Senyum tipis yang paling bikin rindu", pos: "center 50%" },
-    { src: "assets/photos/foto-20.jpeg", cap: "Tatapan lembut di setiap kotak kolase", pos: "center 50%" },
-    { src: "assets/photos/foto-21.jpeg", cap: "Penutup galeri yang selalu bikin jatuh hati", pos: "center 50%" }
+    { src: "assets/photos/foto-02.jpeg", cap: "Momen manis yang selalu bikin kangen", pos: "center 45%" },
+    { src: "assets/photos/foto-20.jpeg", cap: "Tatapan lembut di setiap kotak kolase", pos: "center 50%" }
   ]
 };
 /* ============================================ */
@@ -1644,7 +1643,6 @@ $("#tl").innerHTML = CONFIG.bab.map(b => `
 function cardHtml(f, i) {
   return `
     <figure class="ph rv${f.featured ? ' featured' : ''}" data-i="${i}"${f.pos ? ` style="--pos:${f.pos}"` : ''}>
-      ${f.featured ? '<span class="ph-badge">★ Favorit</span>' : ''}
       <span class="ph-zoom" aria-hidden="true">⤢</span>
       <img src="${f.src || ph(i)}" alt="${f.cap}" loading="lazy" onerror="this.onerror=null;this.src=ph(${i})">
       <figcaption class="ph-cap">${f.cap}</figcaption>
